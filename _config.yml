@@ -1,0 +1,13 @@
+# GitHub Pages (Jekyll): o que NÃO vai para o site publicado.
+# O repositório é público no GitHub, mas o site arantesdermato.zevro.app deve servir só as páginas e os ícones.
+# Pastas que começam com "_" (como _dev/) já ficam fora; a lista abaixo repete por segurança.
+# Depois de publicar, confira que estes endereços respondem 404 (ver documentacao/arantes/instalacao.md).
+exclude:
+  - README.md
+  - DESCRICAO-COMERCIAL.md
+  - PLANO-NOVA-VERSAO.md
+  - SKILLS-EMIL-KOWALSKI.md
+  - docs
+  - nova_versao
+  - _dev
+  - _interno

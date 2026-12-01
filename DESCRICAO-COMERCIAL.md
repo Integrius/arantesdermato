@@ -47,7 +47,9 @@ de critério de uma clínica de procedimentos.
 Três etapas numeradas: **diagnóstico** (90 minutos, mapeamento por imagem, plano escrito para doze
 meses e nenhum procedimento no mesmo dia), **protocolo** (doses conservadoras, sessões distribuídas
 nos meses) e **manutenção** (revisões a cada três ou quatro meses, com nova imagem comparativa).
-Mostrar o método antes de falar de tratamento reduz a insegurança de quem nunca foi à clínica.
+Cada etapa traz o tempo dela ("Primeira consulta · 90 minutos"), e um fio vertical vai se preenchendo
+conforme a visitante rola a página, como uma linha do tempo dos doze meses. Mostrar o método antes de
+falar de tratamento reduz a insegurança de quem nunca foi à clínica.
 
 ### 5. Tratamentos
 Seis tratamentos em lista, cada um com a indicação em uma frase: bioestimuladores de colágeno,
@@ -80,8 +82,18 @@ agendar. As mesmas perguntas e respostas estão marcadas como dados estruturados
 
 ### 10. Convite final
 Uma faixa em verde petróleo fecha a página com a chamada "A primeira conversa é um diagnóstico, não
-uma venda". **No modelo, o botão de agendamento está desativado** (a demonstração não tem contato
-real); em cada cliente ele passa a levar ao WhatsApp, ao telefone ou ao sistema de agenda dele.
+uma venda".
+
+### Pré-agendamento em três toques
+Todos os botões "Agendar avaliação" abrem uma gaveta (no celular, sobe de baixo; no computador, entra
+pela direita) com três perguntas curtas: o que mais incomoda na pele, o melhor período do dia e como
+chamar a paciente. No fim, a mensagem aparece pronta para ser conferida e segue pelo WhatsApp da
+clínica. A paciente não preenche telefone nem e-mail, e o site não guarda nada: a conversa continua
+no WhatsApp, onde a equipe responde com os horários livres.
+
+**No modelo, o envio vai para o WhatsApp da Zevro**, identificado como teste do modelo, porque o
+telefone da clínica é fictício; um aviso na própria gaveta diz isso. No site de cada clínica, a
+mensagem vai para o WhatsApp dela.
 
 ### Rodapé e política de privacidade
 O rodapé reúne endereço, horários, contato, navegação, responsável técnica, aviso médico e dados da
@@ -123,10 +135,17 @@ saúde, bases legais, prazos de guarda, direitos do titular e do encarregado de 
 - **Botão fixo "Agendar avaliação" no celular.** Aparece depois da abertura e some quando a seção de
   agendamento já está na tela, de modo que o contato fica sempre a um toque sem repetir a chamada.
 - **Menu em tela cheia no celular.**
+- **Gaveta de pré-agendamento com gesto natural.** No celular, ela acompanha o dedo, fecha com uma puxada
+  para baixo, para sob o dedo se a visitante a tocar enquanto sobe e mantém o campo do nome visível
+  com o teclado aberto. Foi testada num celular Android de verdade, não só no simulador.
+- **Linha do tempo do método** feita só com CSS, guiada pela rolagem.
+- **Transição suave entre a página e a política de privacidade**, com a marca parada no lugar.
+- **Toque com cara de aplicativo no celular:** sem o clarão do navegador ao tocar, resposta imediata e
+  botões que não selecionam texto quando seguramos o dedo.
 
 ### Acessibilidade e respeito à usuária
-- **Movimento reduzido.** Para quem configurou o aparelho para reduzir movimento, as entradas viram um
-  desvanecimento curto, sem deslocamentos.
+- **Movimento reduzido.** Para quem configurou o aparelho para reduzir movimento, as entradas, a gaveta
+  e a troca de página viram um desvanecimento curto, sem deslocamentos.
 - **Navegação por teclado.** Link para pular ao conteúdo, foco visível e menu mobile que prende o foco
   enquanto está aberto (o conteúdo coberto fica fora da ordem de foco).
 - **Descrição em todas as imagens**, útil para leitores de tela e para os buscadores.
@@ -151,6 +170,9 @@ saúde, bases legais, prazos de guarda, direitos do titular e do encarregado de 
 ### Responsividade
 - **Desenhado do celular ao monitor largo.** A grade de 12 colunas, a tipografia e os espaçamentos se
   ajustam de forma contínua, e o menu e o botão fixo mudam de forma abaixo de 1024 px.
+- **Testado com o conteúdo mais difícil**, e não só com o da demonstração: nome de clínica com dois
+  sobrenomes, médica com nome completo, registros com dois RQE, tratamentos de nome técnico longo,
+  e-mail de domínio comprido e telas de 320 px. Nada vaza da tela e os registros não se partem no meio.
 
 ---
 

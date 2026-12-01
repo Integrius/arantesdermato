@@ -1309,7 +1309,7 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
         <p class="lead" data-reveal>Noventa minutos com uma dermatologista, mapeamento da pele por imagem e um plano escrito para os próximos doze meses.</p>
         <div class="cta__actions" data-reveal>
           <a class="btn btn--light" href="#agendar" data-open-sheet>Agendar avaliação</a>
-          <p class="cta__contacts muted">Site de demonstração: o pré-agendamento termina no WhatsApp da Zevro, que cria sites como este.</p>
+          <p class="cta__contacts muted" data-demo-note>Site de demonstração: o pré-agendamento termina no WhatsApp da Zevro, que cria sites como este.</p>
         </div>
       </div>
     </div>
@@ -1372,7 +1372,9 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
 </footer>
 
 <!-- PRÉ-AGENDAMENTO (nova versão). Nada do que é escolhido aqui sai do navegador. -->
-<dialog class="sheet" id="pre-agendamento" aria-labelledby="sheet-title">
+<!-- Pré-agendamento: o atributo do WhatsApp guarda o número que recebe a mensagem (só dígitos, com 55 e DDD), e o atributo
+     de demonstração identifica a mensagem como teste do modelo para a Zevro. O script de entrega troca os dois. -->
+<dialog class="sheet" id="pre-agendamento" aria-labelledby="sheet-title" data-whatsapp="5521999728205" data-demo>
   <div class="sheet__overlay" data-close-sheet></div>
   <div class="sheet__panel">
     <div class="sheet__grab">
@@ -1420,7 +1422,7 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
           <p class="sheet__q" tabindex="-1">Pronto. A sua mensagem está escrita.</p>
           <p class="muted">Confira antes de enviar. A equipe responde com os horários livres no período que você escolheu.</p>
           <p class="sheet__msg" data-message></p>
-          <p class="note">Site de demonstração: o botão abre o WhatsApp da Zevro, que cria sites como este, e não o de uma clínica.</p>
+          <p class="note" data-demo-note>Site de demonstração: o botão abre o WhatsApp da Zevro, que cria sites como este, e não o de uma clínica.</p>
         </div>
       </div>
 
@@ -1724,6 +1726,8 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var desktop = window.matchMedia('(min-width: 1024px)');
   var current = 1, closeTimer, focusTimer, risingTimer;
+  var whatsapp = (sheet.getAttribute('data-whatsapp') || '').replace(/\D/g, ''); // só dígitos
+  var demo = sheet.hasAttribute('data-demo');
 
   // ---------- Abrir e fechar ----------
   function open(e) {
@@ -1853,7 +1857,7 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
     if (current === 1) return !!chosen('motivo');
     if (current === 2) return !!chosen('periodo');
     if (current === 3) return name().length > 1;
-    return current === 4; // passo final: abre o WhatsApp da Zevro (o telefone da clínica é fictício)
+    return current === 4 && !!whatsapp; // passo final: sem número configurado, o envio fica desativado
   }
   function update() { next.disabled = !canGo(); }
 
@@ -1913,10 +1917,11 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
     e.preventDefault();
     if (!canGo()) return;
     if (current < 4) { go(current + 1, true); return; }
-    // Demonstração: a mensagem vai para a Zevro, identificada como teste do modelo, e não para a clínica fictícia
-    var text = 'Olá, Zevro! Testei o pré-agendamento do modelo Arantes e quero um site assim. ' +
-      'Esta foi a mensagem de exemplo:\n\n' + message();
-    window.open('https://wa.me/5521999728205?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    // No modelo (data-demo) a mensagem vai para a Zevro, identificada como teste; num cliente, vai como a paciente escreveu
+    var text = demo
+      ? 'Olá, Zevro! Testei o pré-agendamento do modelo Arantes e quero um site assim. Esta foi a mensagem de exemplo:\n\n' + message()
+      : message();
+    window.open('https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
   });
   back.addEventListener('click', function () { if (current > 1) go(current - 1, true); });
 
