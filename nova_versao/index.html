@@ -727,6 +727,10 @@ html:not(.js) .faq details[open] .faq__icon::after,
 /* Depois de um arrasto curto, a gaveta volta mais rápido do que abre */
 .sheet.is-snapping .sheet__panel,
 .sheet.is-snapping .sheet__overlay { transition-duration: 380ms; transition-timing-function: var(--ease-drawer); }
+/* Enquanto sobe, a gaveta inteira não rola: um dedo parado (que sempre treme um pouco) não vira rolagem,
+   e o navegador não cancela o toque que a segura. Teste no A54 5G: depois de ~40 % da subida o toque caía na área
+   rolável e a gaveta não parava. */
+.sheet.is-rising .sheet__panel, .sheet.is-rising .sheet__panel * { touch-action: none; }
 /* Com o dedo na tela, nada de transição: a gaveta é o dedo */
 .sheet.is-dragging .sheet__panel,
 .sheet.is-dragging .sheet__overlay { transition: none; }
@@ -790,10 +794,19 @@ html:not(.js) .faq details[open] .faq__icon::after,
   content: ""; position: absolute; right: 0; top: 50%; margin-top: -9px;
   width: 18px; height: 18px; border-radius: 50%;
   border: 1px solid var(--color-line-strong);
-  transition: border-width var(--dur-press) var(--ease-out), border-color var(--dur-press) ease;
+  transition: border-color var(--dur-press) ease;
 }
+/* Ponto da opção marcada: scale + opacity (antes, border-width animado forçava layout a cada quadro) */
+.choice span::before {
+  content: ""; position: absolute; right: 0; top: 50%; margin-top: -9px; z-index: 1;
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 6px solid var(--color-primary); /* o mesmo anel de antes, agora por cima do contorno */
+  opacity: 0; transform: scale(0.6);
+  transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.choice input:checked + span::before { opacity: 1; transform: none; }
 .choice input:checked + span { font-weight: 500; }
-.choice input:checked + span::after { border: 6px solid var(--color-primary); }
+.choice input:checked + span::after { border-color: var(--color-primary); }
 .choice input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .choice small { display: block; font-size: var(--text-small); color: var(--color-muted); font-weight: 400; }
 
@@ -919,6 +932,7 @@ body.sheet-open { overflow: hidden; }
   .sheet__panel, .sheet.is-open .sheet__panel { transform: none; opacity: 0; transition: opacity 200ms ease; }
   .sheet.is-open .sheet__panel { opacity: 1; }
   .sheet.is-dragging .sheet__panel { opacity: 1; }
+  .sheet__overlay, .sheet.is-open .sheet__overlay { transition: opacity 200ms ease; }
   .sheet__step, .sheet__step.is-past { transform: none; }
   .sheet__step, .sheet__step.is-active { transition: opacity 200ms ease, visibility 0s; }
   .sheet__check circle, .sheet__check path { stroke-dashoffset: 0; transition: none !important; }
@@ -1709,7 +1723,7 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
   var msg = sheet.querySelector('[data-message]');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var desktop = window.matchMedia('(min-width: 1024px)');
-  var current = 1, closeTimer, focusTimer;
+  var current = 1, closeTimer, focusTimer, risingTimer;
 
   // ---------- Abrir e fechar ----------
   function open(e) {
@@ -1723,6 +1737,11 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
       void panel.offsetHeight; // aplica a posição fechada antes de animar
     }
     sheet.classList.add('is-open');
+    if (!reduce.matches && !desktop.matches) {
+      sheet.classList.add('is-rising');
+      clearTimeout(risingTimer);
+      risingTimer = setTimeout(function () { if (!holding) sheet.classList.remove('is-rising'); }, sheetMs());
+    }
     // O foco só vai para a pergunta depois que a gaveta para: mover o foco durante a subida fazia a tela tremer no fim
     clearTimeout(focusTimer);
     focusTimer = setTimeout(function () {
@@ -1733,7 +1752,7 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
 
   function close() {
     if (!sheet.open || !sheet.classList.contains('is-open')) return;
-    sheet.classList.remove('is-open', 'is-dragging');
+    sheet.classList.remove('is-open', 'is-dragging', 'is-rising');
     panel.style.transform = '';
     overlay.style.opacity = '';
     closeTimer = setTimeout(function () {
@@ -1747,13 +1766,20 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); close(); }); // Esc anima a saída
 
   // ---------- Arrastar para fechar (só no celular) ----------
-  var dragging = false, startY = 0, dy = 0, h = 0, lastY = 0, lastT = 0, vel = 0;
+  var dragging = false, startY = 0, dy = 0, h = 0, lastY = 0, lastT = 0, vel = 0, grabbedAt = 0;
 
   grab.addEventListener('pointerdown', function (e) {
+    if (dragging) return; // segundo dedo no meio do arrasto: ignora (senão a gaveta pula)
     if (desktop.matches || e.button !== 0 || e.target.closest('button')) return;
+    // A gaveta pode estar no meio da subida (900 ms): pega onde ela está, e não no topo
+    var t = getComputedStyle(panel).transform;
+    var off = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
+    var shade = getComputedStyle(overlay).opacity;
     dragging = true;
-    startY = lastY = e.clientY; lastT = e.timeStamp; vel = 0; dy = 0;
+    startY = e.clientY - off; lastY = e.clientY; lastT = e.timeStamp; vel = 0; dy = off; grabbedAt = off;
     h = panel.offsetHeight;
+    panel.style.transform = 'translateY(' + off + 'px)';
+    overlay.style.opacity = shade;
     grab.setPointerCapture(e.pointerId);
     sheet.classList.add('is-dragging');
   });
@@ -1773,7 +1799,9 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
     if (!dragging) return;
     dragging = false;
     if (e.timeStamp - lastT > 80) vel = 0; // parou antes de soltar: não é um gesto rápido
-    if (dy > h * 0.4 || (vel > 0.4 && dy > 12)) { close(); return; }
+    // Só fecha se o dedo levou a gaveta para baixo: pegar no meio da subida e soltar parado deixa ela terminar de abrir
+    var moved = dy - grabbedAt;
+    if (moved > 12 && (dy > h * 0.4 || vel > 0.11)) { close(); return; }
     sheet.classList.remove('is-dragging');
     sheet.classList.add('is-snapping'); // volta com a curva da gaveta, em 380 ms
     panel.style.transform = '';
@@ -1782,6 +1810,37 @@ button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
   }
   grab.addEventListener('pointerup', release);
   grab.addEventListener('pointercancel', release);
+
+  // ---------- Segurar a gaveta durante a subida (toque em qualquer ponto dela) ----------
+  // Como numa gaveta nativa: o dedo na gaveta enquanto ela sobe a para ali; ao soltar, ela termina de abrir.
+  // Arrastar continua sendo pela alça (acima). Teste no A54 5G: tocar nas opções não parava a gaveta.
+  var holding = false;
+  function risingAt() {
+    if (desktop.matches || dragging || !sheet.classList.contains('is-open')) return 0;
+    var t = getComputedStyle(panel).transform;
+    var y = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
+    return y > 1 ? y : 0;
+  }
+  panel.addEventListener('pointerdown', function (e) {
+    if (holding || grab.contains(e.target)) return;
+    var y = risingAt();
+    if (!y) return;
+    holding = true;
+    panel.style.transform = 'translateY(' + y + 'px)';
+    overlay.style.opacity = getComputedStyle(overlay).opacity;
+    sheet.classList.add('is-dragging'); // sem transição: parada sob o dedo
+  });
+  function letGo() {
+    if (!holding) return;
+    holding = false;
+    sheet.classList.remove('is-dragging', 'is-rising');
+    sheet.classList.add('is-snapping'); // termina de abrir em 380 ms
+    panel.style.transform = '';
+    overlay.style.opacity = '';
+    setTimeout(function () { sheet.classList.remove('is-snapping'); }, 400);
+  }
+  window.addEventListener('pointerup', letGo);
+  window.addEventListener('pointercancel', letGo);
 
   // ---------- Passos ----------
   function chosen(name) {

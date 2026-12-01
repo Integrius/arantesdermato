@@ -179,3 +179,28 @@ atrás da barra de botões presa ao pé (o navegador o considerava visível por 
 Corrigido no JS da gaveta (`keepFieldVisible`): ao receber foco e a cada mudança de tamanho da tela (teclado abrindo),
 o campo é rolado para 12 px acima da barra. Simulado com 430, 350, 300 e 260 px de altura visível; só em 260 px
 (teclado tomando quase tudo) o topo do campo fica 8 px sob o cabeçalho da gaveta.
+
+## 10. /review-animations (01/12/2026)
+
+Veredito inicial: Block (leve). Corrigido:
+1. Tocar na gaveta durante a subida (900 ms) fazia ela saltar para o topo: o arrasto agora começa da posição real
+   (`DOMMatrix(...).m42`), medido sem salto (489,2 px antes, depois e no quadro seguinte).
+2. Achado no teste da correção 1: tocar durante a subida e soltar parado fechava a gaveta. Agora só fecha se o dedo
+   a levou para baixo (mais de 12 px) e passou de 40 % da altura ou de 0,11 px/ms; senão ela termina de abrir.
+3. Segundo dedo no meio do arrasto é ignorado.
+4. Fechar por velocidade: de 0,4 para 0,11 px/ms (puxada leve de 48 px fecha).
+5. Movimento reduzido: fundo da gaveta em 200 ms, junto com o painel (antes ficava em 900 ms).
+6. Opção marcada: o anel aparece por `scale(0.6→1)` + `opacity` num `::before`, em vez de animar `border-width`
+   (mesmo visual).
+
+Exceção mantida por decisão do usuário: abertura da gaveta em 900 ms (acima dos 500 ms do padrão), aprovada no A54 5G.
+
+**Teste no A54 5G:** a gaveta não parava sob o dedo, porque o toque foi nas opções e só a alça segurava. Agora um
+toque em qualquer ponto da gaveta durante a subida a segura; ao soltar, ela termina de abrir em 380 ms. Arrastar
+continua sendo pela alça. Testado com toque real simulado (CDP): parada nas opções e na alça; tocar numa opção
+continua marcando, com a gaveta aberta ou subindo.
+
+No aparelho a gaveta ainda só parava até ~40 % da subida: depois disso o dedo caía na área rolável, o tremor natural
+virava rolagem e o navegador cancelava o toque (`pointercancel`, reproduzido com CDP). Corrigido com a classe
+`is-rising`: enquanto sobe, a gaveta inteira fica com `touch-action: none`; ao terminar de abrir, a rolagem volta.
+Confirmado no A54 5G (com um modo de diagnóstico temporário, já removido).
