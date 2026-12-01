@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Dermatologia e longevidade da pele nos Jardins | Arantes</title>
 <meta name="description" content="Projeto fictício de portfólio: dermatologia nos Jardins, em São Paulo, dedicada à longevidade da pele: avaliação diagnóstica de 90 minutos, doses conservadoras e acompanhamento ao longo do ano.">
 <!-- Marca, telefone e registros são fictícios: manter noindex enquanto for demonstração -->
@@ -81,6 +81,13 @@
   --dur-ui: 220ms;
   --dur-reveal: 700ms;
   --dur-curtain: 1100ms;
+  /* Gaveta (nova versão): curva da folha do iOS, a mesma do Vaul */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A "pressa" vista no celular era a gaveta surgindo a ~80 % do caminho (ver overflow: clip em .sheet).
+     Corrigido isso, 900 ms com pouso longo, aprovado pelo usuário no Samsung A54 5G (Chrome) em 01/12/2026. */
+  --ease-sheet-in: cubic-bezier(0.33, 0.6, 0.35, 1);
+  --dur-sheet: 900ms;
+  --dur-sheet-out: 300ms;
 
   --header-h: 88px;
 }
@@ -371,13 +378,44 @@ body.menu-open { overflow: hidden; }
 }
 .step .h3 { grid-column: 2; margin-bottom: 4px; padding-top: 4px; }
 .step p { grid-column: 2; color: var(--color-muted); max-width: 60ch; }
+.step .step__when { grid-column: 2; margin-bottom: 10px; color: var(--color-secondary-text); }
+.step .step__when + p { margin-top: 0; }
 
 @media (min-width: 1024px) {
   .method__head { grid-column: 1 / 5; margin: 0; align-self: start; position: sticky; top: calc(var(--header-h) + 40px); }
   .method__list { grid-column: 6 / 13; }
   .step { grid-template-columns: 96px 1fr; gap: 0 24px; padding: 40px 0 48px; }
-  .step__n { font-size: 2.75rem; grid-row: 1 / 3; }
+  .step__n { font-size: 2.75rem; grid-row: 1 / 4; }
 }
+
+/* Linha do tempo (nova versão): fio vertical que se preenche com a rolagem. CSS puro (scroll-driven).
+   Sem suporte ou com menos movimento, o fio aparece já cheio. */
+.method__list { position: relative; padding-left: 24px; }
+.method__list::before,
+.method__list::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+  background: var(--color-line);
+}
+.method__list::after { background: var(--color-primary); transform-origin: top; }
+@media (min-width: 1024px) { .method__list { padding-left: 40px; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .method__list { view-timeline: --metodo block; }
+    /* Começa quando o topo da lista passa de 75% da tela e termina quando o fim dela chega a 60% */
+    .method__list::after {
+      animation: rail-fill linear both;
+      animation-timeline: --metodo;
+      animation-range: cover 25vh cover calc(100% - 60vh);
+    }
+    .step__n {
+      animation: step-on linear both;
+      animation-timeline: view();
+      animation-range: cover 26vh cover 34vh;
+    }
+  }
+}
+@keyframes rail-fill { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes step-on { from { color: var(--color-secondary-text); } to { color: var(--color-primary); } }
 
 /* ========== TRATAMENTOS ========== */
 .treatments { background: var(--color-surface); padding-block: var(--space-content); }
@@ -451,6 +489,8 @@ body.menu-open { overflow: hidden; }
 .team li { padding: 14px 0; border-top: 1px solid var(--color-line); }
 .team li:last-child { border-bottom: 1px solid var(--color-line); }
 .team__name { display: block; font-weight: 500; }
+/* Registro profissional (CRM-UF 00.000, RQE 00.000) nunca quebra no meio, nem no hífen */
+.reg { white-space: nowrap; }
 .team__meta { display: block; font-size: var(--text-small); color: var(--color-muted); }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -481,6 +521,7 @@ body.menu-open { overflow: hidden; }
 }
 .cite { display: block; margin-top: 20px; font-size: var(--text-small); color: var(--color-muted); font-style: normal; line-height: 1.5; }
 .cite b { font-weight: 500; color: var(--color-text); }
+.quote-side:not(:has(figure)) { display: none; }
 .quote-side figure { padding-top: 28px; border-top: 1px solid var(--color-line); }
 .testimonials__note { grid-column: 1 / -1; margin-top: 56px; }
 
@@ -488,6 +529,9 @@ body.menu-open { overflow: hidden; }
   .quote-main { grid-column: 1 / 8; }
   .quote-main .quote { max-width: 22ch; }
   .quote-side { grid-column: 9 / 13; margin-top: 0; gap: 48px; }
+  /* Clínica com um só depoimento: sem a coluna lateral, a citação não deixa meia seção vazia */
+  .testimonials .grid:not(:has(.quote-side figure)) .quote-main { grid-column: 1 / -1; }
+  .testimonials .grid:not(:has(.quote-side figure)) .quote-main .quote { max-width: 34ch; }
   .testimonials__note { margin-top: 80px; }
 }
 
@@ -598,6 +642,8 @@ html:not(.js) .faq details[open] .faq__icon::after,
 .footer__brand .brand__sub { color: var(--color-on-dark-muted); }
 .footer__brand p { margin-top: 20px; font-family: var(--font-display); font-style: italic; font-weight: 300; font-size: 1.25rem; line-height: 1.35; max-width: 24ch; }
 .footer__col { grid-column: 1 / -1; margin-bottom: 36px; }
+/* E-mail e endereço longos (domínio do cliente) quebram em vez de alargar a página: um estouro aqui desloca o CTA fixo e a gaveta */
+.footer__col p, .footer address, .footer__legal p { overflow-wrap: anywhere; }
 .footer__col a { text-decoration: none; }
 .footer__nav li + li { margin-top: 4px; }
 .footer__legal {
@@ -645,6 +691,180 @@ html:not(.js) .faq details[open] .faq__icon::after,
 @media (min-width: 1024px) { .sticky-cta { display: none !important; } }
 @media (max-width: 1023px) { body.has-sticky-cta .footer { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); } }
 
+/* ========== PRÉ-AGENDAMENTO (nova versão): gaveta no celular, painel lateral no desktop ========== */
+/* <dialog> nativo: prende o foco, fecha com Esc e devolve o foco ao botão que abriu. */
+.sheet {
+  position: fixed; inset: 0; z-index: 60;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  background: transparent; color: var(--color-text);
+  overflow: hidden;
+  /* clip, e não hidden: com hidden o <dialog> vira área rolável, e o foco automático no botão "Fechar"
+     (ainda fora da tela) rolava a gaveta para cima. Ela aparecia a ~80 % do caminho e tremia no fim. */
+  overflow: clip;
+}
+.sheet::backdrop { background: transparent; }
+.sheet__overlay {
+  position: absolute; inset: 0;
+  background: rgba(22, 39, 31, 0.42); /* primary-deep translúcido */
+  opacity: 0;
+  transition: opacity var(--dur-sheet-out) var(--ease-drawer);
+}
+.sheet__panel {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  max-height: calc(100% - 24px - env(safe-area-inset-top, 0px));
+  display: flex; flex-direction: column;
+  background: var(--color-bg);
+  border-radius: 2px 2px 0 0;
+  transform: translateY(100%);
+  transition: transform var(--dur-sheet-out) var(--ease-drawer);
+  will-change: transform;
+}
+.sheet.is-open .sheet__overlay { opacity: 1; transition-duration: var(--dur-sheet); }
+.sheet.is-open .sheet__overlay,
+.sheet.is-open .sheet__panel { transition-timing-function: var(--ease-sheet-in); }
+.sheet.is-open .sheet__panel { transform: none; transition-duration: var(--dur-sheet); }
+/* Depois de um arrasto curto, a gaveta volta mais rápido do que abre */
+.sheet.is-snapping .sheet__panel,
+.sheet.is-snapping .sheet__overlay { transition-duration: 380ms; transition-timing-function: var(--ease-drawer); }
+/* Enquanto sobe, a gaveta inteira não rola: um dedo parado (que sempre treme um pouco) não vira rolagem,
+   e o navegador não cancela o toque que a segura. Teste no A54 5G: depois de ~40 % da subida o toque caía na área
+   rolável e a gaveta não parava. */
+.sheet.is-rising .sheet__panel, .sheet.is-rising .sheet__panel * { touch-action: none; }
+/* Com o dedo na tela, nada de transição: a gaveta é o dedo */
+.sheet.is-dragging .sheet__panel,
+.sheet.is-dragging .sheet__overlay { transition: none; }
+
+.sheet__grab {
+  padding: 10px var(--gutter) 0;
+  touch-action: none; /* o navegador não disputa o arrasto vertical com a rolagem */
+  cursor: grab;
+}
+.sheet__handle { width: 40px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--color-line-strong); }
+.sheet__top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sheet__close {
+  position: relative; min-height: 44px; padding: 8px 0 8px 12px;
+  font-size: 0.9375rem; font-weight: 500;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.sheet__close:active { transform: scale(0.97); }
+.sheet__progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 4px; }
+.sheet__progress span { height: 2px; background: var(--color-line); overflow: hidden; }
+.sheet__progress span::after {
+  content: ""; display: block; height: 100%; background: var(--color-primary);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+.sheet__progress span.is-done::after { transform: scaleX(1); }
+
+.sheet__body {
+  padding: 20px var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+/* Todos os passos na mesma célula da grade: a gaveta tem a altura do maior e não pula ao trocar */
+.sheet__steps { display: grid; }
+.sheet__step {
+  grid-area: 1 / 1;
+  border: 0; min-width: 0;
+  opacity: 0; visibility: hidden;
+  transform: translateX(12px); /* passos seguintes esperam à direita… */
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), visibility 0s linear 150ms;
+}
+.sheet__step.is-past { transform: translateX(-12px); } /* …e os anteriores saem pela esquerda */
+.sheet__step.is-active {
+  opacity: 1; visibility: visible; transform: none;
+  transition: opacity var(--dur-ui) var(--ease-out) 60ms, transform var(--dur-ui) var(--ease-out) 60ms, visibility 0s;
+}
+.sheet__q {
+  font-family: var(--font-display); font-weight: 300;
+  font-size: clamp(1.625rem, 1.4rem + 0.9vw, 2rem); line-height: 1.15;
+  font-variation-settings: "opsz" 40;
+  margin-bottom: 20px; text-wrap: balance;
+}
+.sheet__q:focus { outline: none; }
+.choices { display: grid; border-top: 1px solid var(--color-line); }
+.choice { position: relative; display: block; border-bottom: 1px solid var(--color-line); }
+.choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.choice span {
+  position: relative; display: flex; flex-direction: column; justify-content: center;
+  min-height: 56px; padding: 14px 40px 14px 0;
+  line-height: 1.35;
+}
+.choice span::after {
+  content: ""; position: absolute; right: 0; top: 50%; margin-top: -9px;
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid var(--color-line-strong);
+  transition: border-color var(--dur-press) ease;
+}
+/* Ponto da opção marcada: scale + opacity (antes, border-width animado forçava layout a cada quadro) */
+.choice span::before {
+  content: ""; position: absolute; right: 0; top: 50%; margin-top: -9px; z-index: 1;
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 6px solid var(--color-primary); /* o mesmo anel de antes, agora por cima do contorno */
+  opacity: 0; transform: scale(0.6);
+  transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.choice input:checked + span::before { opacity: 1; transform: none; }
+.choice input:checked + span { font-weight: 500; }
+.choice input:checked + span::after { border-color: var(--color-primary); }
+.choice input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.choice small { display: block; font-size: var(--text-small); color: var(--color-muted); font-weight: 400; }
+
+.field label { display: block; margin-bottom: 8px; font-weight: 500; }
+.field input {
+  width: 100%; min-height: 52px; padding: 12px 14px;
+  font: inherit; font-size: 1rem; /* 16px: o iOS não dá zoom no campo */
+  color: var(--color-text); background: #FFFFFF;
+  border: 1px solid var(--color-line-strong); border-radius: 2px;
+}
+.field input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.sheet__hint { margin-top: 12px; }
+
+.sheet__body { --sheet-pb: calc(24px + env(safe-area-inset-bottom, 0px)); padding-bottom: 0; } /* o espaço do pé fica dentro de .sheet__actions */
+/* Ações presas ao pé da gaveta: em celular pequeno (320×568) o botão principal ficava abaixo da dobra */
+.sheet__actions {
+  position: sticky; bottom: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 20px;
+  padding: 14px 0 var(--sheet-pb);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-line);
+}
+.sheet__actions .btn[disabled] { opacity: 0.4; cursor: not-allowed; transform: none; }
+.sheet__back {
+  min-height: 44px; padding: 8px 12px 8px 0;
+  font-size: 0.9375rem; color: var(--color-muted);
+  white-space: nowrap; flex-shrink: 0; /* em 320 px a seta e o texto se separavam */
+}
+.sheet__back[hidden] { display: block; visibility: hidden; }
+
+.sheet__done { text-align: left; }
+.sheet__check { width: 48px; height: 48px; margin-bottom: 20px; color: var(--color-primary); }
+.sheet__check circle, .sheet__check path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.sheet__check circle { stroke-dasharray: 145; stroke-dashoffset: 145; }
+.sheet__check path { stroke-dasharray: 30; stroke-dashoffset: 30; }
+.sheet__step.is-active .sheet__check circle { stroke-dashoffset: 0; transition: stroke-dashoffset 400ms var(--ease-out) 120ms; }
+.sheet__step.is-active .sheet__check path { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease-out) 440ms; }
+.sheet__msg {
+  margin: 20px 0 8px; padding: 16px 18px;
+  background: var(--color-surface); border-left: 2px solid var(--color-primary);
+  font-size: 0.9375rem; line-height: 1.55; white-space: pre-line;
+}
+body.sheet-open { overflow: hidden; }
+
+/* Desktop: painel lateral que entra pela direita (e sai por ela) */
+@media (min-width: 1024px) {
+  .sheet__panel {
+    left: auto; top: 0; bottom: 0; right: 0;
+    width: min(480px, 100%); max-height: none;
+    border-radius: 0;
+    transform: translateX(100%);
+  }
+  .sheet__grab { padding: 28px 40px 0; cursor: auto; touch-action: auto; }
+  .sheet__handle { display: none; }
+  .sheet__body { padding: 28px 40px 0; --sheet-pb: 40px; }
+}
+
 /* ========== HOVER (só em dispositivos com mouse) ========== */
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { background: #15261F; }
@@ -653,6 +873,8 @@ html:not(.js) .faq details[open] .faq__icon::after,
   .t-row:hover { border-top-color: var(--color-text); }
   .t-row:hover .t-row__arrow { transform: translateX(4px); }
   .footer__col a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .choice:hover span::after { border-color: var(--color-text); }
+  .sheet__back:hover { color: var(--color-text); }
 }
 
 /* ========== ENTRADAS (só com JS + IntersectionObserver: classe has-reveal no <html>) ========== */
@@ -678,6 +900,14 @@ html:not(.js) .faq details[open] .faq__icon::after,
   html { scroll-behavior: smooth; }
 }
 
+/* ========== TRANSIÇÃO ENTRE PÁGINAS (nova versão): index ↔ privacidade ========== */
+/* A marca fica parada; o resto desvanece. Navegadores sem suporte trocam de página como antes. */
+@view-transition { navigation: auto; }
+.header .brand { view-transition-name: marca; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 220ms; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+::view-transition-group(marca) { animation-duration: 220ms; }
+
 /* ========== MOVIMENTO REDUZIDO: sem deslocamentos, só fades de opacidade (200ms) ========== */
 @media (prefers-reduced-motion: reduce) {
   .has-reveal [data-reveal],
@@ -697,7 +927,41 @@ html:not(.js) .faq details[open] .faq__icon::after,
 
   .sticky-cta { transform: none; opacity: 0; transition: opacity 200ms ease, visibility 0s linear 200ms; }
   .sticky-cta.is-visible { opacity: 1; transition: opacity 200ms ease, visibility 0s; }
+
+  /* Gaveta: só desvanece (o arrasto continua, porque quem move é o dedo) */
+  .sheet__panel, .sheet.is-open .sheet__panel { transform: none; opacity: 0; transition: opacity 200ms ease; }
+  .sheet.is-open .sheet__panel { opacity: 1; }
+  .sheet.is-dragging .sheet__panel { opacity: 1; }
+  .sheet__overlay, .sheet.is-open .sheet__overlay { transition: opacity 200ms ease; }
+  .sheet__step, .sheet__step.is-past { transform: none; }
+  .sheet__step, .sheet__step.is-active { transition: opacity 200ms ease, visibility 0s; }
+  .sheet__check circle, .sheet__check path { stroke-dashoffset: 0; transition: none !important; }
+  .sheet__close:active { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ========== MOBILE NATIVO (skill mobile-native, 01/12/2026) ========== */
+/* Sem o flash cinza/azul do Chrome Android e do Safari no toque: o :active de cada controle já dá o retorno */
+html { -webkit-tap-highlight-color: transparent; }
+/* Toque responde na hora: o navegador não espera um segundo toque para dar zoom (o zoom de pinça continua) */
+a, button, summary, label, [role="button"] { touch-action: manipulation; }
+/* Segurar o dedo num controle não seleciona o texto nem abre o menu de link; o texto de conteúdo continua selecionável */
+button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
+  -webkit-user-select: none; user-select: none;
+}
+.btn { -webkit-touch-callout: none; }
+/* Celular deitado: o conteúdo não entra embaixo do entalhe da câmera (o fundo continua de ponta a ponta) */
+.wrap {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+.sticky-cta, .menu, .sheet__grab, .sheet__body {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+@media (min-width: 1024px) { .sheet__grab, .sheet__body { padding-left: 40px; padding-right: max(40px, env(safe-area-inset-right, 0px)); } }
+/* O menu em tela cheia rola sozinho: chegar ao fim dele não arrasta a página de trás */
+.menu { overscroll-behavior: contain; }
 </style>
 <script>
   (function (c) { c.add('js'); if ('IntersectionObserver' in window) c.add('has-reveal'); })(document.documentElement.classList);
@@ -723,7 +987,7 @@ html:not(.js) .faq details[open] .faq__icon::after,
       </ul>
     </nav>
 
-    <a class="btn header__cta" href="#agendar">Agendar avaliação</a>
+    <a class="btn header__cta" href="#agendar" data-open-sheet>Agendar avaliação</a>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
@@ -739,7 +1003,7 @@ html:not(.js) .faq details[open] .faq__icon::after,
     </ul>
   </nav>
   <div class="menu__foot">
-    <a class="btn" href="#agendar">Agendar avaliação</a>
+    <a class="btn" href="#agendar" data-open-sheet>Agendar avaliação</a>
     <p class="small muted">Alameda Lorena, 716 — Jardim Paulista<br>Atendimento apenas com hora marcada</p>
   </div>
 </div>
@@ -765,7 +1029,7 @@ html:not(.js) .faq details[open] .faq__icon::after,
         <p class="label" data-reveal>Jardins · São Paulo · Desde 2009</p>
         <h1 class="display hero__title" id="hero-title" data-reveal>A pele envelhece. <em>Com critério,</em> envelhece bem.</h1>
         <p class="lead hero__lead" data-reveal>Dermatologia dedicada à longevidade da pele: diagnóstico preciso, doses conservadoras e acompanhamento ao longo do ano.</p>
-        <a class="btn" href="#agendar" data-reveal>Agendar avaliação</a>
+        <a class="btn" href="#agendar" data-open-sheet data-reveal>Agendar avaliação</a>
         <p class="small muted hero__sub" data-reveal>Consulta diagnóstica de 90 minutos com dermatologista.</p>
       </div>
     </div>
@@ -805,16 +1069,19 @@ html:not(.js) .faq details[open] .faq__icon::after,
         <li class="step" data-reveal>
           <span class="step__n" aria-hidden="true">01</span>
           <h3 class="h3">Diagnóstico</h3>
+          <p class="step__when small">Primeira consulta · 90 minutos</p>
           <p>Noventa minutos com uma de nossas dermatologistas. Conversamos sobre histórico, rotina e expectativas, examinamos a pele e fazemos o mapeamento por imagem. Você sai com um plano escrito para os próximos doze meses — e sem nenhum procedimento feito no mesmo dia.</p>
         </li>
         <li class="step" data-reveal>
           <span class="step__n" aria-hidden="true">02</span>
           <h3 class="h3">Protocolo</h3>
+          <p class="step__when small">Ao longo dos doze meses do plano</p>
           <p>Cada plano combina o que a sua pele pede, e nada além disso: tecnologias, injetáveis e cuidados em casa, em doses conservadoras e em sessões distribuídas ao longo dos meses. Preferimos chegar ao resultado aos poucos a precisar desfazer um excesso.</p>
         </li>
         <li class="step" data-reveal>
           <span class="step__n" aria-hidden="true">03</span>
           <h3 class="h3">Manutenção</h3>
+          <p class="step__when small">Revisão a cada três ou quatro meses</p>
           <p>Revisões programadas a cada três ou quatro meses, com nova imagem comparativa para acompanhar a evolução. O plano é ajustado conforme a pele responde, a estação muda e a vida acontece.</p>
         </li>
       </ol>
@@ -898,16 +1165,16 @@ html:not(.js) .faq details[open] .faq__icon::after,
           <li>Residência em Dermatologia no Hospital das Clínicas da FMUSP</li>
           <li>Membro titular da Sociedade Brasileira de Dermatologia</li>
           <li>Especialização em Cosmiatria e Laser</li>
-          <li>CRM-SP 00.000 · RQE 00.000</li>
+          <li><span class="reg">CRM-SP&nbsp;00.000</span> · <span class="reg">RQE&nbsp;00.000</span></li>
         </ul>
 
         <div class="team" data-reveal>
           <h3 class="label">Equipe</h3>
           <ul>
-            <li><span class="team__name">Dra. Marina Toledo</span><span class="team__meta">Dermatologista · CRM-SP 00.000 · RQE 00.000</span></li>
-            <li><span class="team__name">Dra. Camila Reis</span><span class="team__meta">Dermatologista · CRM-SP 00.000 · RQE 00.000</span></li>
-            <li><span class="team__name">Luísa Prado</span><span class="team__meta">Enfermeira especialista em Dermatologia · COREN-SP 000.000</span></li>
-            <li><span class="team__name">Renata Alves</span><span class="team__meta">Enfermeira especialista em Dermatologia · COREN-SP 000.000</span></li>
+            <li><span class="team__name">Dra. Marina Toledo</span><span class="team__meta">Dermatologista · <span class="reg">CRM-SP&nbsp;00.000</span> · <span class="reg">RQE&nbsp;00.000</span></span></li>
+            <li><span class="team__name">Dra. Camila Reis</span><span class="team__meta">Dermatologista · <span class="reg">CRM-SP&nbsp;00.000</span> · <span class="reg">RQE&nbsp;00.000</span></span></li>
+            <li><span class="team__name">Luísa Prado</span><span class="team__meta">Enfermeira especialista em Dermatologia · <span class="reg">COREN-SP&nbsp;000.000</span></span></li>
+            <li><span class="team__name">Renata Alves</span><span class="team__meta">Enfermeira especialista em Dermatologia · <span class="reg">COREN-SP&nbsp;000.000</span></span></li>
           </ul>
         </div>
       </div>
@@ -1041,8 +1308,8 @@ html:not(.js) .faq details[open] .faq__icon::after,
         <h2 class="h2" id="agendar-title" data-reveal>A primeira conversa é um diagnóstico, <em>não uma venda.</em></h2>
         <p class="lead" data-reveal>Noventa minutos com uma dermatologista, mapeamento da pele por imagem e um plano escrito para os próximos doze meses.</p>
         <div class="cta__actions" data-reveal>
-          <span class="btn btn--light" aria-disabled="true">Agendar avaliação</span>
-          <p class="cta__contacts muted">Site de demonstração: o agendamento está desativado.</p>
+          <a class="btn btn--light" href="#agendar" data-open-sheet>Agendar avaliação</a>
+          <p class="cta__contacts muted" data-demo-note>Site de demonstração: o pré-agendamento termina no WhatsApp da Zevro, que cria sites como este.</p>
         </div>
       </div>
     </div>
@@ -1093,7 +1360,7 @@ html:not(.js) .faq details[open] .faq__icon::after,
     </nav>
 
     <div class="footer__legal">
-      <p><b>Responsável técnica</b><br>Dra. Helena Arantes — Dermatologista · CRM-SP 00.000 · RQE 00.000</p>
+      <p><b>Responsável técnica</b><br>Dra. Helena Arantes — Dermatologista · <span class="reg">CRM-SP&nbsp;00.000</span> · <span class="reg">RQE&nbsp;00.000</span></p>
       <p><b>Aviso médico</b><br>As informações desta página têm caráter informativo e não substituem a consulta médica. A indicação de qualquer tratamento depende de avaliação individual, e os resultados variam de pessoa para pessoa. Arantes Medicina da Pele Ltda. · CNPJ 00.000.000/0000-00</p>
       <div class="footer__bottom">
         <span>© 2026 Arantes — Medicina da Pele. Projeto fictício de portfólio.</span>
@@ -1104,8 +1371,71 @@ html:not(.js) .faq details[open] .faq__icon::after,
   </div>
 </footer>
 
+<!-- PRÉ-AGENDAMENTO (nova versão). Nada do que é escolhido aqui sai do navegador. -->
+<!-- Pré-agendamento: o atributo do WhatsApp guarda o número que recebe a mensagem (só dígitos, com 55 e DDD), e o atributo
+     de demonstração identifica a mensagem como teste do modelo para a Zevro. O script de entrega troca os dois. -->
+<dialog class="sheet" id="pre-agendamento" aria-labelledby="sheet-title" data-whatsapp="5521999728205" data-demo>
+  <div class="sheet__overlay" data-close-sheet></div>
+  <div class="sheet__panel">
+    <div class="sheet__grab">
+      <div class="sheet__handle" aria-hidden="true"></div>
+      <div class="sheet__top">
+        <p class="label" id="sheet-title">Pré-agendamento · <span data-step-count>passo 1 de 3</span></p>
+        <button class="sheet__close" type="button" data-close-sheet>Fechar</button>
+      </div>
+      <div class="sheet__progress" aria-hidden="true"><span class="is-done"></span><span></span><span></span></div>
+    </div>
+
+    <form class="sheet__body" novalidate>
+      <div class="sheet__steps">
+        <fieldset class="sheet__step is-active" data-step="1">
+          <legend class="sheet__q" tabindex="-1">O que mais incomoda na sua pele hoje?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="motivo" value="perda de firmeza e flacidez"><span>Perda de firmeza ou flacidez</span></label>
+            <label class="choice"><input type="radio" name="motivo" value="manchas, textura e poros"><span>Manchas, textura ou poros</span></label>
+            <label class="choice"><input type="radio" name="motivo" value="linhas de expressão"><span>Linhas de expressão</span></label>
+            <label class="choice"><input type="radio" name="motivo" value="uma avaliação geral da pele"><span>Ainda não sei<small>Quero uma avaliação geral</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="sheet__step" data-step="2">
+          <legend class="sheet__q" tabindex="-1">Qual período fica melhor para você?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="periodo" value="de manhã"><span>Manhã<small>Das 8h às 12h</small></span></label>
+            <label class="choice"><input type="radio" name="periodo" value="à tarde"><span>Tarde<small>Das 12h às 17h</small></span></label>
+            <label class="choice"><input type="radio" name="periodo" value="no fim do dia"><span>Fim do dia<small>Das 17h às 20h</small></span></label>
+            <label class="choice"><input type="radio" name="periodo" value="no sábado de manhã"><span>Sábado<small>Das 8h às 14h</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="sheet__step" data-step="3">
+          <legend class="sheet__q" tabindex="-1">Como podemos chamar você?</legend>
+          <div class="field">
+            <label for="sheet-nome">Nome</label>
+            <input id="sheet-nome" name="nome" type="text" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" maxlength="80">
+          </div>
+          <p class="small muted sheet__hint">Não pedimos telefone nem e-mail aqui: a conversa segue pelo WhatsApp, com a mensagem já escrita.</p>
+        </fieldset>
+
+        <div class="sheet__step sheet__done" data-step="4" role="status">
+          <svg class="sheet__check" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23"/><path d="M15 24.5l6 6 12-13"/></svg>
+          <p class="sheet__q" tabindex="-1">Pronto. A sua mensagem está escrita.</p>
+          <p class="muted">Confira antes de enviar. A equipe responde com os horários livres no período que você escolheu.</p>
+          <p class="sheet__msg" data-message></p>
+          <p class="note" data-demo-note>Site de demonstração: o botão abre o WhatsApp da Zevro, que cria sites como este, e não o de uma clínica.</p>
+        </div>
+      </div>
+
+      <div class="sheet__actions">
+        <button class="sheet__back" type="button" data-back hidden>← Voltar</button>
+        <button class="btn" type="submit" data-next disabled>Continuar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
 <div class="sticky-cta">
-  <a class="btn" href="#agendar">Agendar avaliação</a>
+  <a class="btn" href="#agendar" data-open-sheet>Agendar avaliação</a>
 </div>
 
 <script>
@@ -1372,6 +1702,231 @@ html:not(.js) .faq details[open] .faq__icon::after,
     }
   ]
 }
+</script>
+
+<script>
+/* ========== PRÉ-AGENDAMENTO (nova versão) ==========
+   Sem <dialog>, os botões continuam levando à seção #agendar.
+   Fase de arrasto: a gaveta segue o dedo 1:1, sem transição.
+   Ao soltar: fecha se passou de 40% da altura ou se foi um gesto rápido para baixo; senão volta. */
+(function () {
+  var sheet = document.getElementById('pre-agendamento');
+  if (!sheet || typeof sheet.showModal !== 'function') return;
+
+  var panel = sheet.querySelector('.sheet__panel');
+  var overlay = sheet.querySelector('.sheet__overlay');
+  var grab = sheet.querySelector('.sheet__grab');
+  var form = sheet.querySelector('form');
+  var steps = Array.prototype.slice.call(sheet.querySelectorAll('.sheet__step'));
+  var bars = sheet.querySelectorAll('.sheet__progress span');
+  var count = sheet.querySelector('[data-step-count]');
+  var next = sheet.querySelector('[data-next]');
+  var back = sheet.querySelector('[data-back]');
+  var msg = sheet.querySelector('[data-message]');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var desktop = window.matchMedia('(min-width: 1024px)');
+  var current = 1, closeTimer, focusTimer, risingTimer;
+  var whatsapp = (sheet.getAttribute('data-whatsapp') || '').replace(/\D/g, ''); // só dígitos
+  var demo = sheet.hasAttribute('data-demo');
+
+  // ---------- Abrir e fechar ----------
+  function open(e) {
+    e.preventDefault();
+    clearTimeout(closeTimer);
+    if (current === 4) { form.reset(); go(1, false); }
+    if (!sheet.open) {
+      sheet.showModal();
+      sheet.scrollTop = 0; // navegadores sem overflow: clip
+      document.body.classList.add('sheet-open');
+      void panel.offsetHeight; // aplica a posição fechada antes de animar
+    }
+    sheet.classList.add('is-open');
+    if (!reduce.matches && !desktop.matches) {
+      sheet.classList.add('is-rising');
+      clearTimeout(risingTimer);
+      risingTimer = setTimeout(function () { if (!holding) sheet.classList.remove('is-rising'); }, sheetMs());
+    }
+    // O foco só vai para a pergunta depois que a gaveta para: mover o foco durante a subida fazia a tela tremer no fim
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(function () {
+      if (sheet.open) steps[current - 1].querySelector('.sheet__q').focus({ preventScroll: true });
+    }, reduce.matches ? 200 : sheetMs());
+  }
+  function sheetMs() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-sheet')) || 900; }
+
+  function close() {
+    if (!sheet.open || !sheet.classList.contains('is-open')) return;
+    sheet.classList.remove('is-open', 'is-dragging', 'is-rising');
+    panel.style.transform = '';
+    overlay.style.opacity = '';
+    closeTimer = setTimeout(function () {
+      sheet.close(); // o <dialog> devolve o foco ao botão que abriu
+      document.body.classList.remove('sheet-open');
+    }, reduce.matches ? 200 : 300);
+  }
+
+  document.querySelectorAll('[data-open-sheet]').forEach(function (a) { a.addEventListener('click', open); });
+  sheet.querySelectorAll('[data-close-sheet]').forEach(function (b) { b.addEventListener('click', close); });
+  sheet.addEventListener('cancel', function (e) { e.preventDefault(); close(); }); // Esc anima a saída
+
+  // ---------- Arrastar para fechar (só no celular) ----------
+  var dragging = false, startY = 0, dy = 0, h = 0, lastY = 0, lastT = 0, vel = 0, grabbedAt = 0;
+
+  grab.addEventListener('pointerdown', function (e) {
+    if (dragging) return; // segundo dedo no meio do arrasto: ignora (senão a gaveta pula)
+    if (desktop.matches || e.button !== 0 || e.target.closest('button')) return;
+    // A gaveta pode estar no meio da subida (900 ms): pega onde ela está, e não no topo
+    var t = getComputedStyle(panel).transform;
+    var off = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
+    var shade = getComputedStyle(overlay).opacity;
+    dragging = true;
+    startY = e.clientY - off; lastY = e.clientY; lastT = e.timeStamp; vel = 0; dy = off; grabbedAt = off;
+    h = panel.offsetHeight;
+    panel.style.transform = 'translateY(' + off + 'px)';
+    overlay.style.opacity = shade;
+    grab.setPointerCapture(e.pointerId);
+    sheet.classList.add('is-dragging');
+  });
+
+  grab.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    var raw = e.clientY - startY;
+    dy = raw < 0 ? -Math.pow(-raw, 0.7) : raw; // para cima, resistência (não há para onde ir)
+    var dt = e.timeStamp - lastT;
+    if (dt > 0) vel = (e.clientY - lastY) / dt;
+    lastY = e.clientY; lastT = e.timeStamp;
+    panel.style.transform = 'translateY(' + dy + 'px)';
+    overlay.style.opacity = String(Math.max(0, 1 - Math.max(dy, 0) / h)); // a sombra acompanha o arrasto
+  });
+
+  function release(e) {
+    if (!dragging) return;
+    dragging = false;
+    if (e.timeStamp - lastT > 80) vel = 0; // parou antes de soltar: não é um gesto rápido
+    // Só fecha se o dedo levou a gaveta para baixo: pegar no meio da subida e soltar parado deixa ela terminar de abrir
+    var moved = dy - grabbedAt;
+    if (moved > 12 && (dy > h * 0.4 || vel > 0.11)) { close(); return; }
+    sheet.classList.remove('is-dragging');
+    sheet.classList.add('is-snapping'); // volta com a curva da gaveta, em 380 ms
+    panel.style.transform = '';
+    overlay.style.opacity = '';
+    setTimeout(function () { sheet.classList.remove('is-snapping'); }, 400);
+  }
+  grab.addEventListener('pointerup', release);
+  grab.addEventListener('pointercancel', release);
+
+  // ---------- Segurar a gaveta durante a subida (toque em qualquer ponto dela) ----------
+  // Como numa gaveta nativa: o dedo na gaveta enquanto ela sobe a para ali; ao soltar, ela termina de abrir.
+  // Arrastar continua sendo pela alça (acima). Teste no A54 5G: tocar nas opções não parava a gaveta.
+  var holding = false;
+  function risingAt() {
+    if (desktop.matches || dragging || !sheet.classList.contains('is-open')) return 0;
+    var t = getComputedStyle(panel).transform;
+    var y = t && t !== 'none' ? new DOMMatrix(t).m42 : 0;
+    return y > 1 ? y : 0;
+  }
+  panel.addEventListener('pointerdown', function (e) {
+    if (holding || grab.contains(e.target)) return;
+    var y = risingAt();
+    if (!y) return;
+    holding = true;
+    panel.style.transform = 'translateY(' + y + 'px)';
+    overlay.style.opacity = getComputedStyle(overlay).opacity;
+    sheet.classList.add('is-dragging'); // sem transição: parada sob o dedo
+  });
+  function letGo() {
+    if (!holding) return;
+    holding = false;
+    sheet.classList.remove('is-dragging', 'is-rising');
+    sheet.classList.add('is-snapping'); // termina de abrir em 380 ms
+    panel.style.transform = '';
+    overlay.style.opacity = '';
+    setTimeout(function () { sheet.classList.remove('is-snapping'); }, 400);
+  }
+  window.addEventListener('pointerup', letGo);
+  window.addEventListener('pointercancel', letGo);
+
+  // ---------- Passos ----------
+  function chosen(name) {
+    var c = form.querySelector('input[name="' + name + '"]:checked');
+    return c ? c.value : '';
+  }
+  function name() { return form.elements.nome.value.trim(); }
+
+  function canGo() {
+    if (current === 1) return !!chosen('motivo');
+    if (current === 2) return !!chosen('periodo');
+    if (current === 3) return name().length > 1;
+    return current === 4 && !!whatsapp; // passo final: sem número configurado, o envio fica desativado
+  }
+  function update() { next.disabled = !canGo(); }
+
+  // Nome da marca vem do og:site_name, que o roteiro de entrega já manda trocar por cliente
+  function brand() { return ((document.querySelector('meta[property="og:site_name"]') || {}).content || 'clínica').split(' — ')[0]; }
+  function message() {
+    return 'Olá! Meu nome é ' + name() + '. Vi o site da ' + brand() + ' e gostaria de agendar a avaliação diagnóstica.\n' +
+      (chosen('motivo') === 'uma avaliação geral da pele'
+        ? 'Ainda não sei o que tratar e gostaria de uma avaliação geral da pele.\n'
+        : 'O que mais me incomoda hoje: ' + chosen('motivo') + '.\n') +
+      'Prefiro horários ' + chosen('periodo') + '.';
+  }
+
+  function go(n, moveFocus) {
+    steps.forEach(function (s) {
+      var k = +s.getAttribute('data-step');
+      s.classList.toggle('is-active', k === n);
+      s.classList.toggle('is-past', k < n);
+      s.inert = k !== n;
+    });
+    current = n;
+    Array.prototype.forEach.call(bars, function (b, i) { b.classList.toggle('is-done', i < Math.min(n, 3)); });
+    count.textContent = n < 4 ? 'passo ' + n + ' de 3' : 'mensagem pronta';
+    back.hidden = n === 1;
+    next.textContent = n === 4 ? 'Enviar pelo WhatsApp' : n === 3 ? 'Ver a mensagem' : 'Continuar';
+    if (n === 4) msg.textContent = message();
+    update();
+    if (moveFocus) steps[n - 1].querySelector('.sheet__q').focus({ preventScroll: true });
+  }
+
+  form.addEventListener('change', update);
+  form.addEventListener('input', update);
+
+  // ---------- Teclado do celular ----------
+  // Com o teclado aberto, a gaveta encolhe e a barra de botões (presa ao pé) cobria o campo do nome: o navegador
+  // achava o campo "visível" porque ele estava dentro da área de rolagem, só que atrás da barra. Aqui o campo
+  // focado é rolado para cima da barra sempre que a tela muda de tamanho (teclado abrindo) ou o campo recebe foco.
+  var bodyEl = form, actions = sheet.querySelector('.sheet__actions');
+  function keepFieldVisible() {
+    var el = document.activeElement;
+    if (!sheet.open || !el || el.tagName !== 'INPUT' || el.type !== 'text' || !form.contains(el)) return;
+    var field = el.closest('.field') || el;
+    var f = field.getBoundingClientRect(), a = actions.getBoundingClientRect(), b = bodyEl.getBoundingClientRect();
+    var gap = 12;
+    if (f.bottom > a.top - gap) bodyEl.scrollTop += f.bottom - (a.top - gap);        // atrás da barra: sobe
+    else if (f.top < b.top + gap) bodyEl.scrollTop -= (b.top + gap) - f.top;          // acima do topo: desce
+  }
+  var vv = window.visualViewport;
+  // O teclado abre em etapas (várias mudanças de tamanho seguidas): confere de novo quando a tela para de mudar
+  var settle;
+  (vv || window).addEventListener('resize', function () {
+    requestAnimationFrame(keepFieldVisible);
+    clearTimeout(settle); settle = setTimeout(keepFieldVisible, 250);
+  });
+  form.addEventListener('focusin', function () { setTimeout(keepFieldVisible, 300); }); // depois da animação do teclado
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!canGo()) return;
+    if (current < 4) { go(current + 1, true); return; }
+    // No modelo (data-demo) a mensagem vai para a Zevro, identificada como teste; num cliente, vai como a paciente escreveu
+    var text = demo
+      ? 'Olá, Zevro! Testei o pré-agendamento do modelo Arantes e quero um site assim. Esta foi a mensagem de exemplo:\n\n' + message()
+      : message();
+    window.open('https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  });
+  back.addEventListener('click', function () { if (current > 1) go(current - 1, true); });
+
+  go(1, false);
+})();
 </script>
 </body>
 </html>

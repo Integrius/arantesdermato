@@ -9,5 +9,6 @@ exclude:
   - SKILLS-EMIL-KOWALSKI.md
   - docs
   - nova_versao
+  - .cloudflare
   - _dev
   - _interno
