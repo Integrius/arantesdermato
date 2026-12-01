@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>break-ui · Arantes (só desenvolvimento)</title>
+<!--
+  FERRAMENTA DE DESENVOLVIMENTO. Não publicar nem entregar ao cliente (o novo-cliente.mjs não deve copiar _dev/).
+  Carrega ../index.html num iframe e troca o CONTEÚDO (o que cada clínica entrega e o que a paciente digita)
+  pelo pior caso realista. Não altera CSS nem estrutura: testa o componente como ele é.
+  Estados na URL: ?data=demo|worst|one|nome  &w=320|390|768|1440|zoom
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #d9d9d9; font: 13px/1.3 system-ui, sans-serif; }
+  .stage { height: 100%; display: flex; justify-content: center; align-items: flex-start; overflow: auto; padding: 0 0 72px; box-sizing: border-box; }
+  iframe { border: 0; background: #fff; height: calc(100vh - 72px); box-shadow: 0 0 0 1px #bbb; }
+  .bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 9; }
+  .seg { display: flex; background: #c4c4c4; border-radius: 9px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; padding: 6px 11px; border-radius: 7px; font: inherit; cursor: pointer; color: #222; }
+  .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+</style>
+</head>
+<body>
+<div class="stage"><iframe id="f" title="Página em teste"></iframe></div>
+<div class="bar">
+  <div class="seg" id="data" role="group" aria-label="Dados">
+    <button data-v="demo">Demo data</button><button data-v="worst">Worst case</button><button data-v="one">One</button><button data-v="nome">Gaveta: nome longo</button>
+  </div>
+  <div class="seg" id="w" role="group" aria-label="Largura">
+    <button data-v="320">320</button><button data-v="390">390</button><button data-v="768">768</button><button data-v="1440">1440</button><button data-v="zoom">1440 a 200 %</button>
+  </div>
+</div>
+<script src="worst-case.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var state = { data: q.get('data') || 'demo', w: q.get('w') || '390' };
+  var f = document.getElementById('f');
+
+  function paint() {
+    ['data', 'w'].forEach(function (k) {
+      document.querySelectorAll('#' + k + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === state[k]); });
+    });
+    // "1440 a 200 %": o mesmo que dar zoom de 200 % numa tela de 1440 px (a página enxerga 720 px de largura e letra dobrada)
+    var w = state.w === 'zoom' ? 720 : +state.w;
+    f.style.width = w + 'px';
+    f.style.zoom = state.w === 'zoom' ? 2 : 1;
+    f.style.height = state.w === 'zoom' ? 'calc((100vh - 72px) / 2)' : '';
+  }
+  function load() {
+    history.replaceState(null, '', '?data=' + state.data + '&w=' + state.w);
+    paint();
+    f.src = '../index.html?break=' + Date.now();
+  }
+  f.addEventListener('load', function () { window.applyFixture(f.contentWindow, state.data); });
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () { state[b.parentNode.id] = b.dataset.v; load(); });
+  });
+  load();
+})();
+</script>
+</body>
+</html>

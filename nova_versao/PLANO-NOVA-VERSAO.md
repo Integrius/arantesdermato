@@ -129,3 +129,27 @@ inteiro, o usuário aprovou 900 ms.
 2. `/prototype` do hero (foto atual × foto nova × vídeo) e da seção de tratamentos.
 3. Construir o pré-agendamento com `gestures` + `choreograph`, depois rodar `/break-ui` e `/mobile-native`.
 4. Fechar com `/review-animations`.
+
+## 8. /break-ui (01/12/2026)
+
+Pior caso realista (conteúdo de outra clínica: marca com dois sobrenomes, médica com nome completo, dois RQE, nomes
+técnicos de tratamento, e-mail de domínio longo, depoimento longo, nome de 63 caracteres na gaveta) e "clínica pequena"
+(um tratamento, uma pessoa, um depoimento), em 320, 390, 768, 1440 e 1440 a 200 %. Ferramenta em `_dev/break-ui.html`
+(seletor Demo / Worst case / One / Gaveta: nome longo e larguras), servida em `/_dev/break-ui.html`.
+**`_dev/` é só de desenvolvimento: não vai para o site publicado nem para o projeto do cliente.**
+
+Corrigido (todos os estados reverificados, sem estouro horizontal e sem erro no console):
+1. E-mail longo no rodapé alargava a página e deslocava o CTA fixo e a gaveta: `overflow-wrap: anywhere` no rodapé.
+2. Texto do CTA final dizia que o envio estava desativado: agora fala do WhatsApp da Zevro.
+3. "Ainda não sei" gerava "O que mais me incomoda hoje: uma avaliação geral da pele.": frase própria.
+4. Em 320×568 o botão principal da gaveta ficava abaixo da dobra: barra de ações presa ao pé (`position: sticky`),
+   com "← Voltar" sem quebra de linha.
+5. Registros profissionais quebravam entre sigla e número ou no hífen: `<span class="reg">` (`white-space: nowrap`).
+   **Convenção de conteúdo:** todo CRM, RQE e COREN vai dentro de `.reg`.
+6. Um único depoimento deixava meia seção vazia no desktop: a citação ocupa a linha (`:has()`).
+7. Campo de nome passou de 60 para 80 caracteres.
+8. "Vi o site da Arantes" estava fixo no JS: o nome vem do `og:site_name` (parte antes de " — "), que o roteiro de
+   entrega já manda trocar.
+
+Decisão em aberto: marca longa no celular ocupa 4 linhas no cabeçalho fixo (~100 px). Nada quebra; recomendação é
+reduzir o espaçamento entre letras quando a marca tiver mais de 12 letras.
