@@ -117,7 +117,7 @@ Aprovados pelo usuário: itens 1, 2 e 4, mantendo o manual de marca atual. Imple
 
 Corrigido no teste: opções com texto de apoio que desalinhavam o círculo.
 
-**Testado no celular em 01/12/2026** (Samsung A56, Chrome): arrasto curto volta, arrasto longo e gesto rápido fecham,
+**Testado no celular em 01/12/2026** (Samsung A54 5G, Chrome): arrasto curto volta, arrasto longo e gesto rápido fecham,
 resistência para cima, passos e linha do tempo funcionando. O teste revelou um defeito: a gaveta surgia a ~80 % do
 caminho e tremia no fim. A causa era o foco automático do `<dialog>` no botão "Fechar" (ainda fora da tela), que rolava
 o `.sheet` com `overflow: hidden`. Corrigido com `overflow: clip` (e `scrollTop = 0` de reserva). Com o percurso
@@ -153,3 +153,29 @@ Corrigido (todos os estados reverificados, sem estouro horizontal e sem erro no 
 
 Decisão em aberto: marca longa no celular ocupa 4 linhas no cabeçalho fixo (~100 px). Nada quebra; recomendação é
 reduzir o espaçamento entre letras quando a marca tiver mais de 12 letras.
+
+## 9. /mobile-native (01/12/2026)
+
+Já estava certo: hover só com mouse (`(hover: hover) and (pointer: fine)`), campo de nome com 16 px e `enterkeyhint`,
+hero em `svh`, `viewport-fit=cover` com `env(safe-area-inset-bottom)` no CTA fixo, no menu e na gaveta, rolagem contida
+na gaveta, sem bloqueio de zoom. Puxar para atualizar foi mantido de propósito (é uma página de leitura).
+
+Aplicado no fim do `<style>` das duas páginas (bloco "MOBILE NATIVO"):
+- `-webkit-tap-highlight-color: transparent` (sem o flash no toque; o `:active` dos botões dá o retorno);
+- `touch-action: manipulation` em links, botões, `summary` e `label` (toque sem espera, zoom de pinça mantido);
+- `user-select: none` só em controles (botões, opções da gaveta, menu, alça), e sem menu de link longo nos `.btn`;
+- celular deitado: `.wrap`, CTA fixo, menu e gaveta respeitam `env(safe-area-inset-left/right)`;
+- menu em tela cheia com `overscroll-behavior: contain`;
+- `index.html`: `interactive-widget=resizes-content` no viewport, para o teclado do Android empurrar a gaveta para cima
+  em vez de cobrir o campo e o botão.
+
+Precisa de celular: o teclado no passo do nome (o botão deve continuar visível acima dele), a ausência do flash
+no toque e o celular deitado. Pendência para a entrega a cliente: o `theme-color` (#1E3430) combina com a faixa
+de aviso do topo; quando o roteiro remove a faixa, o topo passa a ser o cabeçalho claro (#F5F3EE), e o
+`theme-color` precisa mudar junto (o roteiro de entrega ainda não faz isso).
+
+**Teste no A54 5G (01/12/2026):** com o teclado aberto no passo do nome, o botão ficava visível, mas o campo sumia
+atrás da barra de botões presa ao pé (o navegador o considerava visível por estar dentro da área de rolagem).
+Corrigido no JS da gaveta (`keepFieldVisible`): ao receber foco e a cada mudança de tamanho da tela (teclado abrindo),
+o campo é rolado para 12 px acima da barra. Simulado com 430, 350, 300 e 260 px de altura visível; só em 260 px
+(teclado tomando quase tudo) o topo do campo fica 8 px sob o cabeçalho da gaveta.

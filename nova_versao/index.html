@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Dermatologia e longevidade da pele nos Jardins | Arantes</title>
 <meta name="description" content="Projeto fictício de portfólio: dermatologia nos Jardins, em São Paulo, dedicada à longevidade da pele: avaliação diagnóstica de 90 minutos, doses conservadoras e acompanhamento ao longo do ano.">
 <!-- Marca, telefone e registros são fictícios: manter noindex enquanto for demonstração -->
@@ -84,7 +84,7 @@
   /* Gaveta (nova versão): curva da folha do iOS, a mesma do Vaul */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* A "pressa" vista no celular era a gaveta surgindo a ~80 % do caminho (ver overflow: clip em .sheet).
-     Corrigido isso, 900 ms com pouso longo, aprovado pelo usuário no Samsung A56 (Chrome) em 01/12/2026. */
+     Corrigido isso, 900 ms com pouso longo, aprovado pelo usuário no Samsung A54 5G (Chrome) em 01/12/2026. */
   --ease-sheet-in: cubic-bezier(0.33, 0.6, 0.35, 1);
   --dur-sheet: 900ms;
   --dur-sheet-out: 300ms;
@@ -925,6 +925,29 @@ body.sheet-open { overflow: hidden; }
   .sheet__close:active { transform: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ========== MOBILE NATIVO (skill mobile-native, 01/12/2026) ========== */
+/* Sem o flash cinza/azul do Chrome Android e do Safari no toque: o :active de cada controle já dá o retorno */
+html { -webkit-tap-highlight-color: transparent; }
+/* Toque responde na hora: o navegador não espera um segundo toque para dar zoom (o zoom de pinça continua) */
+a, button, summary, label, [role="button"] { touch-action: manipulation; }
+/* Segurar o dedo num controle não seleciona o texto nem abre o menu de link; o texto de conteúdo continua selecionável */
+button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
+  -webkit-user-select: none; user-select: none;
+}
+.btn { -webkit-touch-callout: none; }
+/* Celular deitado: o conteúdo não entra embaixo do entalhe da câmera (o fundo continua de ponta a ponta) */
+.wrap {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+.sticky-cta, .menu, .sheet__grab, .sheet__body {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+@media (min-width: 1024px) { .sheet__grab, .sheet__body { padding-left: 40px; padding-right: max(40px, env(safe-area-inset-right, 0px)); } }
+/* O menu em tela cheia rola sozinho: chegar ao fim dele não arrasta a página de trás */
+.menu { overscroll-behavior: contain; }
 </style>
 <script>
   (function (c) { c.add('js'); if ('IntersectionObserver' in window) c.add('has-reveal'); })(document.documentElement.classList);
@@ -1804,6 +1827,29 @@ body.sheet-open { overflow: hidden; }
 
   form.addEventListener('change', update);
   form.addEventListener('input', update);
+
+  // ---------- Teclado do celular ----------
+  // Com o teclado aberto, a gaveta encolhe e a barra de botões (presa ao pé) cobria o campo do nome: o navegador
+  // achava o campo "visível" porque ele estava dentro da área de rolagem, só que atrás da barra. Aqui o campo
+  // focado é rolado para cima da barra sempre que a tela muda de tamanho (teclado abrindo) ou o campo recebe foco.
+  var bodyEl = form, actions = sheet.querySelector('.sheet__actions');
+  function keepFieldVisible() {
+    var el = document.activeElement;
+    if (!sheet.open || !el || el.tagName !== 'INPUT' || el.type !== 'text' || !form.contains(el)) return;
+    var field = el.closest('.field') || el;
+    var f = field.getBoundingClientRect(), a = actions.getBoundingClientRect(), b = bodyEl.getBoundingClientRect();
+    var gap = 12;
+    if (f.bottom > a.top - gap) bodyEl.scrollTop += f.bottom - (a.top - gap);        // atrás da barra: sobe
+    else if (f.top < b.top + gap) bodyEl.scrollTop -= (b.top + gap) - f.top;          // acima do topo: desce
+  }
+  var vv = window.visualViewport;
+  // O teclado abre em etapas (várias mudanças de tamanho seguidas): confere de novo quando a tela para de mudar
+  var settle;
+  (vv || window).addEventListener('resize', function () {
+    requestAnimationFrame(keepFieldVisible);
+    clearTimeout(settle); settle = setTimeout(keepFieldVisible, 250);
+  });
+  form.addEventListener('focusin', function () { setTimeout(keepFieldVisible, 300); }); // depois da animação do teclado
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!canGo()) return;

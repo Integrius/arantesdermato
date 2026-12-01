@@ -215,6 +215,22 @@ b, strong { font-weight: 500; }
   .btn:active { transform: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ========== MOBILE NATIVO (skill mobile-native, 01/12/2026) ========== */
+/* Sem o flash cinza/azul do Chrome Android e do Safari no toque: o :active de cada controle já dá o retorno */
+html { -webkit-tap-highlight-color: transparent; }
+/* Toque responde na hora: o navegador não espera um segundo toque para dar zoom (o zoom de pinça continua) */
+a, button, summary, label, [role="button"] { touch-action: manipulation; }
+/* Segurar o dedo num controle não seleciona o texto nem abre o menu de link; o texto de conteúdo continua selecionável */
+button, .btn, summary, .choice, .menu__link, .nav__link, .sheet__grab {
+  -webkit-user-select: none; user-select: none;
+}
+.btn { -webkit-touch-callout: none; }
+/* Celular deitado: o conteúdo não entra embaixo do entalhe da câmera (o fundo continua de ponta a ponta) */
+.wrap {
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
 </style>
 </head>
 <body>
